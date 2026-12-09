@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Stock Café</title>
+  <meta name="claude:search" content="App móvil de control de stock para una cafetería, con pestañas de productos e insumos, botones grandes para sumar y restar, recetas de dulces con producción por tandas e historial de movimientos. Tonos café y crema, pensada para usar con el pulgar.">
+  <meta name="theme-color" content="#3b2418">
+  <meta name="description" content="Control de stock de la cafetería">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Stock Café">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo">☕</span><span>Stock Café</span></div>
+    <button id="estado" class="estado" data-act="tab" data-tab="mas" aria-label="Estado de conexión"><i></i><span>Cargando…</span></button>
+  </header>
+
+  <main id="main"><p class="cargando">Cargando stock…</p></main>
+
+  <nav id="tabs" class="tabs">
+    <button data-act="tab" data-tab="producto"><span class="ti">🥐</span><span>Productos</span></button>
+    <button data-act="tab" data-tab="insumo"><span class="ti">🧺</span><span>Insumos</span></button>
+    <button data-act="tab" data-tab="historial"><span class="ti">🕒</span><span>Historial</span></button>
+    <button data-act="tab" data-tab="mas"><span class="ti">⚙️</span><span>Más</span></button>
+  </nav>
+
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-bg" data-act="cerrar"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true"><div id="sheet-body"></div></div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
