@@ -1,7 +1,7 @@
 import { firebaseConfig, CAFE_ID } from './firebase-config.js';
 
 /* =================== Ajustes generales =================== */
-const VERSION = '1.0';
+const VERSION = '1.1';
 const FB_VER = '10.12.2';
 const MODO = (firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId) ? 'nube' : 'prueba';
 const LS_KEY = `stockcafe_${MODO}_${CAFE_ID}`;
@@ -81,7 +81,7 @@ function semilla() {
     id: 'i-' + slug(nombre), tipo: 'insumo', nombre, categoria, unidad, stock: 0, minimo: 0, paso,
     esDulce: false, receta: null, orden: i, creado: t,
   }));
-  return [...p, ...s];
+  return p.filter(esEmpanada);
 }
 
 /* =================== Utilidades =================== */
@@ -302,7 +302,10 @@ const ui = {
   sheet: null,
 };
 
-function itemsDe(tipo) { return [...state.items.values()].filter(i => i.tipo === tipo); }
+// Solo empanadas: lo demás (café, dulces, bebidas, insumos) queda guardado pero oculto.
+const CAT_EMP = 'Empanadas';
+const esEmpanada = i => !!i && i.tipo === 'producto' && i.categoria === CAT_EMP;
+function itemsDe(tipo) { return tipo === 'producto' ? [...state.items.values()].filter(esEmpanada) : []; }
 function categorias(tipo) {
   const its = itemsDe(tipo).sort((a, b) => (a.orden || 0) - (b.orden || 0));
   const out = ORDEN_CAT[tipo].filter(c => its.some(i => i.categoria === c));
@@ -334,22 +337,23 @@ function renderLista(main) {
     main.dataset.view = tipo;
     main.innerHTML = `
       <div class="resumen" id="resumen"></div>
-      <div class="buscar"><input id="q" type="search" placeholder="Buscar ${tipo === 'producto' ? 'producto' : 'insumo'}…" autocomplete="off" value="${esc(ui.q[tipo])}"><button class="limpiar" data-act="limpiar" aria-label="Borrar búsqueda" ${ui.q[tipo] ? '' : 'hidden'}>✕</button></div>
+      <div class="buscar"><input id="q" type="search" placeholder="Buscar empanada…" autocomplete="off" value="${esc(ui.q[tipo])}"><button class="limpiar" data-act="limpiar" aria-label="Borrar búsqueda" ${ui.q[tipo] ? '' : 'hidden'}>✕</button></div>
       <div class="chips" id="chips"></div>
       <div id="lista"></div>
-      <button class="add-btn" data-act="nuevo">+ Añadir ${tipo === 'producto' ? 'producto' : 'insumo'}</button>`;
+      <button class="add-btn" data-act="nuevo">+ Añadir empanada</button>`;
   }
   const its = itemsDe(tipo);
   const n = { total: its.length, ambar: 0, rojo: 0 };
   its.forEach(i => { const e = estadoDe(i); if (e !== 'verde') n[e]++; });
   const fe = ui.est[tipo];
   $('#resumen').innerHTML = `
-    <button class="res ${fe === null ? 'on' : ''}" data-act="fest" data-e=""><b>${n.total}</b><span>${tipo === 'producto' ? 'Productos' : 'Insumos'}</span></button>
+    <button class="res ${fe === null ? 'on' : ''}" data-act="fest" data-e=""><b>${n.total}</b><span>Empanadas</span></button>
     <button class="res ambar ${fe === 'ambar' ? 'on' : ''}" data-act="fest" data-e="ambar"><b>${n.ambar}</b><span>Bajos</span></button>
     <button class="res rojo ${fe === 'rojo' ? 'on' : ''}" data-act="fest" data-e="rojo"><b>${n.rojo}</b><span>Sin stock</span></button>`;
 
   const cats = categorias(tipo);
   if (ui.cat[tipo] !== 'Todas' && !cats.includes(ui.cat[tipo])) ui.cat[tipo] = 'Todas';
+  $('#chips').hidden = cats.length <= 1;
   $('#chips').innerHTML = ['Todas', ...cats].map(c =>
     `<button class="chip ${ui.cat[tipo] === c ? 'on' : ''}" data-act="cat" data-c="${esc(c)}">${esc(c)}</button>`).join('');
 
@@ -365,7 +369,7 @@ function renderLista(main) {
     html = `<div class="vacio">${its.length ? 'No hay nada que coincida.' : 'Todavía no hay nada cargado.'}${fe ? '<br><br><button class="btn" data-act="fest" data-e="">Ver todos</button>' : ''}</div>`;
   } else {
     let cat = null;
-    const agrupar = ui.cat[tipo] === 'Todas' && !q;
+    const agrupar = ui.cat[tipo] === 'Todas' && !q && cats.length > 1;
     for (const it of lista) {
       if (agrupar && it.categoria !== cat) { cat = it.categoria; html += `<div class="cat-t">${esc(cat)}</div>`; }
       html += htmlCard(it);
@@ -527,10 +531,10 @@ function abrirForm(id, tipoNuevo) {
   const cats = categorias(tipo);
   const catIni = it ? it.categoria : (ui.cat[tipo] !== 'Todas' ? ui.cat[tipo] : '');
   const html = `
-    <div class="sh-head"><h2>${it ? 'Editar' : 'Nuevo'} ${tipo === 'producto' ? 'producto' : 'insumo'}</h2>
+    <div class="sh-head"><h2>${it ? 'Editar empanada' : 'Nueva empanada'}</h2>
       <button class="x" data-act="${it ? 'volver' : 'cerrar'}" aria-label="Cerrar">✕</button></div>
-    <div class="campo"><label for="f-nombre">Nombre</label><input id="f-nombre" value="${esc(it ? it.nombre : '')}" autocomplete="off" placeholder="Ej.: ${tipo === 'producto' ? 'Medialunas' : 'Coco rallado'}"></div>
-    <div class="campo"><label for="f-cat">Categoría</label><input id="f-cat" list="dl-cats" value="${esc(catIni)}" autocomplete="off" placeholder="Elegí o escribí una">
+    <div class="campo"><label for="f-nombre">Nombre</label><input id="f-nombre" value="${esc(it ? it.nombre : '')}" autocomplete="off" placeholder="Ej.: Carne, Pollo, Jamón y queso"></div>
+    <div class="campo" hidden><label for="f-cat">Categoría</label><input id="f-cat" list="dl-cats" value="${esc(CAT_EMP)}" autocomplete="off">
       <datalist id="dl-cats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
     <div class="campo"><label for="f-uni">Unidad</label><select id="f-uni">${(unis.includes(u) ? unis : [u, ...unis]).map(x => `<option value="${x}" ${x === u ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
     <div class="fila">
@@ -539,7 +543,7 @@ function abrirForm(id, tipoNuevo) {
     </div>
     <div class="campo"><label for="f-paso">Cantidad de los botones rápidos (+ / −)</label><input id="f-paso" inputmode="decimal" value="${it ? nf.format(it.paso || 1).replace(/\./g, '') : (tipo === 'insumo' ? '1000' : '1')}">
       <span class="ayuda">En la misma unidad. Ej.: 1000 gramos = botón “+1kg”.</span></div>
-    ${tipo === 'producto' ? `<label class="check"><input type="checkbox" id="f-dulce" ${it ? (it.esDulce ? 'checked' : '') : ''}> Lo preparamos nosotros (tiene receta y tandas)</label>` : ''}
+    
     <div class="grid2" style="margin-top:16px"><button class="btn" data-act="${it ? 'volver' : 'cerrar'}">Cancelar</button><button class="btn prim" data-act="guardar-item">Guardar</button></div>`;
   abrirSheet(html, { tipo: 'form', id: it ? it.id : null, tipoItem: tipo });
   if (!it) setTimeout(() => $('#f-nombre') && $('#f-nombre').focus(), 250);
@@ -548,15 +552,15 @@ function guardarItem() {
   const s = ui.sheet;
   const nombre = $('#f-nombre').value.trim();
   if (!nombre) { aviso('Poné un nombre.', 'error'); $('#f-nombre').focus(); return; }
-  const categoria = $('#f-cat').value.trim() || 'Otros';
+  const categoria = CAT_EMP;
   const unidad = $('#f-uni').value;
   const stock = parseNum($('#f-stock').value), minimo = parseNum($('#f-min').value), paso = parseNum($('#f-paso').value);
   if (!(stock >= 0)) { aviso('El stock tiene que ser un número (0 o más).', 'error'); return; }
   if (!(minimo >= 0)) { aviso('El mínimo tiene que ser un número (0 o más).', 'error'); return; }
   if (!(paso > 0)) { aviso('La cantidad de los botones tiene que ser mayor que 0.', 'error'); return; }
-  const dup = [...state.items.values()].find(i => i.tipo === s.tipoItem && norm(i.nombre) === norm(nombre) && i.id !== s.id);
+  const dup = itemsDe('producto').find(i => norm(i.nombre) === norm(nombre) && i.id !== s.id);
   if (dup) { aviso(`Ya existe "${dup.nombre}".`, 'error'); return; }
-  const esDulce = s.tipoItem === 'producto' ? !!($('#f-dulce') && $('#f-dulce').checked) : false;
+  const esDulce = false;
   const ops = [];
   if (s.id) {
     const it = state.items.get(s.id); if (!it) return cerrarSheet();
@@ -760,6 +764,11 @@ function htmlMov(m) {
     <div><div class="n">${esc(m.nombre)}</div><div class="d"><span class="tag ${m.tipo}">${TXT_MOV[m.tipo] || m.tipo}</span><span>👤 ${esc(m.quien || '—')}</span>${m.nota ? `<span>${esc(m.nota)}</span>` : ''}</div></div>
     <div class="q ${cero ? '' : pos ? 'pos' : 'neg'}">${esc(q)}</div></div>`;
 }
+function esMovEmpanada(m) {
+  const it = state.items.get(m.itemId);
+  if (it) return esEmpanada(it);
+  return m.itemTipo === 'producto' && /empanad/i.test((m.nota || '') + ' ' + (m.nombre || '')) ;
+}
 function renderHist(main) {
   if (main.dataset.view !== 'historial') {
     main.dataset.view = 'historial';
@@ -767,11 +776,10 @@ function renderHist(main) {
       <div class="buscar"><input id="hq" type="search" placeholder="Buscar en el historial…" autocomplete="off" value="${esc(ui.histQ)}"></div>
       <div class="chips" id="hchips"></div><div id="hlista"></div>`;
   }
-  const f = [['todos', 'Todo'], ['producto', 'Productos'], ['insumo', 'Insumos'], ['produccion', 'Producción']];
-  $('#hchips').innerHTML = f.map(([k, t]) => `<button class="chip ${ui.hist === k ? 'on' : ''}" data-act="hf" data-k="${k}">${t}</button>`).join('');
+  $('#hchips').hidden = true;
   const q = norm(ui.histQ);
   const ms = state.movs.filter(m =>
-    (ui.hist === 'todos' || (ui.hist === 'produccion' ? m.tipo === 'produccion' : m.itemTipo === ui.hist)) &&
+    esMovEmpanada(m) &&
     (!q || norm(m.nombre).includes(q) || norm(m.quien).includes(q))).slice(0, 300);
   if (!ms.length) { $('#hlista').innerHTML = '<div class="vacio">No hay movimientos todavía.</div>'; return; }
   let html = '', dia = null;
@@ -805,7 +813,7 @@ function renderMas(main) {
       <div class="fila" style="margin-top:8px"><input id="m-nombre" class="inp" value="${esc(nombre)}" placeholder="Tu nombre" autocomplete="off"><button class="btn prim" data-act="m-nombre" style="flex:.55">Guardar</button></div></div>
     <div class="panel"><h3>☁️ Conexión</h3><p>${est}</p>${conexion.est === 'error' ? '<button class="btn" data-act="recargar">Reintentar</button>' : ''}</div>
     <div class="panel"><h3>📤 Exportar y respaldo</h3>
-      <button class="btn" data-act="csv">📄 Exportar stock a CSV (Excel)</button>
+      <button class="btn" data-act="csv">📄 Exportar empanadas a Excel (CSV)</button>
       <button class="btn" data-act="json">💾 Descargar copia completa</button>
       <button class="btn" data-act="importar">📥 Restaurar una copia</button>
       <input type="file" id="m-file" accept=".json,application/json" hidden></div>
@@ -825,15 +833,12 @@ function descargar(nombre, contenido, tipo) {
 const hoyStr = () => new Date().toISOString().slice(0, 10);
 function exportarCSV() {
   const c = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const filas = [['Inventario', 'Categoría', 'Nombre', 'Stock', 'Unidad', 'Stock mínimo', 'Estado', 'Receta']];
-  for (const tipo of ['producto', 'insumo']) {
-    for (const it of ordenar(tipo, itemsDe(tipo))) {
-      filas.push([tipo === 'producto' ? 'Productos' : 'Insumos', it.categoria, it.nombre,
-        String(r3(it.stock)).replace('.', ','), it.unidad, String(r3(it.minimo || 0)).replace('.', ','), TXT_EST[estadoDe(it)],
-        it.esDulce ? (tieneReceta(it) ? 'Sí' : 'Sin receta') : '']);
-    }
+  const filas = [['Empanada', 'Stock', 'Unidad', 'Stock mínimo', 'Estado']];
+  for (const it of ordenar('producto', itemsDe('producto'))) {
+    filas.push([it.nombre, String(r3(it.stock)).replace('.', ','), it.unidad,
+      String(r3(it.minimo || 0)).replace('.', ','), TXT_EST[estadoDe(it)]]);
   }
-  descargar(`stock-cafe-${hoyStr()}.csv`, '﻿' + filas.map(f => f.map(c).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
+  descargar(`stock-empanadas-${hoyStr()}.csv`, '﻿' + filas.map(f => f.map(c).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
   aviso('CSV descargado ✓');
 }
 function exportarJSON() {
@@ -912,7 +917,7 @@ document.addEventListener('click', e => {
     }
     case 'editar': abrirForm(s.id); break;
     case 'eliminar': eliminarItem(s.id); break;
-    case 'nuevo': abrirForm(null, ui.tab); break;
+    case 'nuevo': abrirForm(null, 'producto'); break;
     case 'guardar-item': guardarItem(); break;
     case 'receta': abrirReceta(s.id); break;
     case 'tanda': abrirTanda(s.id); break;

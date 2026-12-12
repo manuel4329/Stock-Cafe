@@ -1,5 +1,5 @@
 // Guarda la app en el teléfono para que abra rápido y funcione sin internet.
-const CACHE = 'stockcafe-v1';
+const CACHE = 'stockcafe-v2';
 const APP = ['./', './index.html', './styles.css', './app.js', './firebase-config.js', './manifest.json',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
